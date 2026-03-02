@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jak se chráním? — Obrana bezobratlých</title>
+  <style>
+    :root {
+      --bg: #f0f7ff;
+      --panel: #ffffff;
+      --panel-alt: #f8fafc;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #3b82f6;
+      --good: #22c55e;
+      --mid: #f59e0b;
+      --bad: #ef4444;
+      --line: rgba(0, 0, 0, 0.08);
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      --r: 24px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--text);
+      background: 
+        radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(34, 197, 94, 0.05) 0%, transparent 50%),
+        var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.5rem; color: var(--accent); font-weight: 800; }
+    .brand p { margin: 4px 0 0; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+
+    .top-stats { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    .pill {
+      display: flex; gap: 8px; align-items: center;
+      padding: 8px 18px; border: 1px solid var(--line);
+      border-radius: 999px; background: white;
+      font-size: 0.9rem; color: var(--muted);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      font-weight: 600;
+    }
+    .pill b { color: var(--accent); }
+
+    .progress-container {
+      width: 100%; height: 6px; background: rgba(0, 0, 0, 0.05);
+      position: absolute; bottom: 0; left: 0;
+    }
+    .progress-bar {
+      height: 100%; background: linear-gradient(90deg, var(--accent), #60a5fa); width: 0%;
+      transition: width 0.5s ease-in-out;
+    }
+
+    main {
+      padding: 40px 20px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr 300px;
+      gap: 30px;
+      flex-grow: 1;
+    }
+
+    @media (max-width: 1250px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .hd {
+      padding: 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel-alt);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .hd h2 { margin: 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 800; }
+
+    .bd { padding: 24px; flex-grow: 1; display: flex; flex-direction: column; align-items: center; }
+
+    .choice-grid { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; }
+    .choice {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex; 
+      gap: 14px; 
+      align-items: center;
+      justify-content: center; 
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .choice:hover { border-color: var(--accent); transform: scale(1.02); background: #f0f7ff; }
+    .choice.sel { background: #eff6ff; border-color: var(--accent); border-width: 2px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.1); }
+    .choice .ico { font-size: 1.8rem; flex-shrink: 0; }
+    .choice .tx { text-align: center; } 
+    .choice .tx b { display: block; font-size: 1rem; color: var(--text); }
+    .choice .tx span { font-size: 0.8rem; color: var(--muted); }
+
+    .stage {
+      position: relative;
+      height: 440px;
+      width: 100%;
+      border-radius: 24px;
+      border: 6px solid white;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    
+    .env-meadow { background: linear-gradient(to bottom, #dcfce7, #f0fdf4); }
+    .env-forest { background: linear-gradient(to bottom, #dcfce7, #fefce8); }
+    .env-water { background: linear-gradient(to bottom, #e0f2fe, #f0f9ff); }
+    .env-stone { background: linear-gradient(to bottom, #f1f5f9, #f8fafc); }
+
+    .arena { position: absolute; inset: 0; display: grid; place-items: center; }
+    .victim { font-size: 100px; z-index: 5; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.1)); transition: transform 0.4s ease; }
+    .pred { position: absolute; left: -140px; top: 45%; font-size: 90px; z-index: 10; opacity: 0; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.2)); }
+    .impact { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 80px; opacity: 0; z-index: 15; }
+
+    .caption {
+      position: absolute; bottom: 20px; left: 20px; right: 20px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      min-height: 100px;
+      justify-content: center;
+    }
+    .cap-txt { font-size: 1rem; color: var(--text); line-height: 1.4; }
+    .cap-txt strong { color: var(--accent); display: block; font-size: 1.2rem; margin-bottom: 4px; }
+
+    .cap-good { border: 3px solid var(--good); }
+    .cap-mid { border: 3px solid var(--mid); }
+    .cap-bad { border: 3px solid var(--bad); }
+
+    button {
+      font: inherit; padding: 16px 32px; border-radius: 18px;
+      cursor: pointer; transition: all 0.2s ease;
+      display: flex; align-items: center; gap: 10px; justify-content: center;
+      border: none;
+    }
+    button.primary { background: var(--accent); color: #fff; font-weight: 700; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+    button.primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
+    button.primary:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+    button.ghost { background: white; color: var(--text); border: 1px solid var(--line); font-weight: 600; }
+    button.ghost:hover { background: var(--panel-alt); }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: white; border-radius: 36px; width: min(800px, 100%);
+      max-height: 95vh; overflow-y: auto; box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+    }
+    .m-head { padding: 40px 30px 10px; }
+    .m-head h2 { margin: 0; color: var(--accent); font-size: 2rem; font-weight: 800; }
+    .m-body { padding: 20px 40px 40px; flex-grow: 1; display: flex; flex-direction: column; align-items: center; }
+    .m-foot { padding: 30px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 15px; background: var(--panel-alt); }
+
+    .claim-box { background: #f8fafc; padding: 30px; border-radius: 28px; border: 1px solid var(--line); margin-bottom: 24px; width: 100%; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+    .claim-txt { font-size: 1.3rem; margin-bottom: 24px; font-weight: 700; color: var(--text); }
+    .claim-res { font-size: 1.05rem; margin-top: 24px; padding: 20px; border-radius: 18px; display: none; text-align: center; } 
+
+    .badge-wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 15px; }
+    .badge-chip { background: #f1f5f9; padding: 12px 20px; border-radius: 16px; font-size: 0.95rem; font-weight: 800; color: var(--text); border: 1px solid var(--line); }
+
+    footer {
+      width: 100%;
+      padding: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 700;
+      border-top: 1px solid var(--line);
+      background: white;
+    }
+
+    .author-name {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .step-list {
+      text-align: center; 
+      width: 100%;
+      max-width: 550px;
+      margin: 25px auto;
+      padding: 0;
+      list-style: none;
+    }
+    .step-list li {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      background: #f0f7ff;
+      padding: 18px 24px;
+      border-radius: 20px;
+      border: 1px solid #d0e7ff;
+    }
+    .step-num {
+      background: var(--accent);
+      color: white;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .hr { height: 2px; background: var(--line); margin: 28px 0; width: 100%; border-radius: 2px; }
+    .small-label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; font-weight: 800; letter-spacing: 1px; }
+    
+    .lupa-info-box {
+      background: #eff6ff;
+      padding: 24px;
+      border-radius: 24px;
+      border-top: 8px solid var(--accent);
+      text-align: center;
+      width: 100%;
+      margin-top: 20px;
+    }
+    .lupa-label { font-weight: 800; color: var(--accent); text-transform: uppercase; font-size: 0.85rem; margin-bottom: 8px; display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🛡️ Jak se chráním?</h1>
+    <p>Badatelská stanice pro výzkum bezobratlých živočichů</p>
+  </div>
+  <div class="top-stats">
+    <div class="pill">Kolo: <b id="ui-step">1/5</b></div>
+    <div class="pill">Body: <b id="ui-score">0</b></div>
+    <div class="pill">Medaile: <b id="ui-badges">0</b></div>
+    <button class="ghost" style="padding: 8px 20px; border-radius: 999px; font-size: 0.9rem;" onclick="toggleOverlay('intro', true)">💡 Jak hrát?</button>
+  </div>
+  <div class="progress-container">
+    <div class="progress-bar" id="ui-progress"></div>
+  </div>
+</header>
+
+<main>
+  <!-- KROK 1 -->
+  <section class="card">
+    <div class="hd"><h2>Krok 1: Terén</h2></div>
+    <div class="bd">
+      <span class="small-label">Kde bude výzkum probíhat?</span>
+      <div class="choice-grid" id="env-list"></div>
+      <div class="hr"></div>
+      <div class="small-label">Vybrané prostředí:</div>
+      <div style="font-size: 1.3rem; color: var(--accent); font-weight: 800;" id="env-current">Louka</div>
+    </div>
+  </section>
+
+  <!-- KROK 2 -->
+  <section class="card">
+    <div class="hd">
+      <h2 id="anim-animal-name">Živočich</h2>
+      <span class="pill" style="font-size: 0.85rem; background: var(--accent); color: white; border: none; padding: 4px 12px;" id="anim-animal-group">Skupina</span>
+    </div>
+    <div class="bd">
+      <div class="stage env-meadow" id="stage">
+        <div class="arena">
+          <div class="victim" id="victim">🐌</div>
+          <div class="pred" id="predator">🐦</div>
+          <div class="impact" id="impact">🛡️</div>
+        </div>
+        <div class="caption" id="caption">
+          <div class="cap-txt" id="cap-text">
+            <strong>Připrav bádání</strong>
+            Zvol pro zobrazené zvíře obranu a predátora, poté spusť pokus.
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
+        <div>
+          <span class="small-label">Zvol obranu:</span>
+          <div class="choice-grid" id="def-list"></div>
+        </div>
+        <div>
+          <span class="small-label">Zvol predátora:</span>
+          <div class="choice-grid" id="pred-list"></div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div style="display: flex; gap: 15px; width: 100%; justify-content: center;">
+        <button class="primary" style="flex: 2;" id="btn-run" onclick="runTrial()">▶️ Spustit pokus</button>
+        <button class="ghost" style="flex: 1;" id="btn-lupa" onclick="openLupa()">🔍 Karta zvířete</button>
+      </div>
+      <button class="primary" style="width: 100%; margin-top: 15px; display: none; background: var(--good);" id="btn-next" onclick="nextRound()">Pokračovat dál ➡️</button>
+    </div>
+  </section>
+
+  <!-- KROK 3 -->
+  <section class="card">
+    <div class="hd"><h2>Krok 3: Ověření</h2></div>
+    <div class="bd">
+      <div class="claim-box">
+        <span class="small-label">Je toto tvrzení pravdivé?</span>
+        <div class="claim-txt" id="claim-text">Tvrzení se načítá...</div>
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <button class="ghost" style="flex: 1; border-color: var(--good); color: var(--good); font-weight: 800;" onclick="checkClaim(true)">ANO</button>
+          <button class="ghost" style="flex: 1; border-color: var(--bad); color: var(--bad); font-weight: 800;" onclick="checkClaim(false)">NE</button>
+        </div>
+        <div id="claim-res" class="claim-res"></div>
+      </div>
+
+      <div class="hr"></div>
+      <span class="small-label">Tvé medaile:</span>
+      <div class="badge-wrap" id="badge-display">
+        <div style="font-size: 0.95rem; color: var(--muted); font-style: italic;">Sbírka je zatím prázdná.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Mgr. Helena Gřivová
+</footer>
+
+<!-- MODALS -->
+<div class="overlay" id="intro">
+  <div class="modal">
+    <div class="m-head"><h2>Vítej v badatelské stanici! 🔬</h2></div>
+    <div class="m-body">
+      <p style="font-size: 1.15rem; line-height: 1.7; margin-bottom: 5px;">Budeš zkoumat, jak se bezobratlí živočichové brání v přírodě. Pro každé zvíře musíš najít nejvhodnější strategii přežití.</p>
+      
+      <ul class="step-list">
+        <li>
+          <div class="step-num">1</div>
+          <div><b>Volba terénu</b> Vyber prostředí, ve kterém budeš pokus provádět.</div>
+        </li>
+        <li>
+          <div class="step-num">2</div>
+          <div><b>Příprava obrany</b> Zvol pro zobrazené zvíře způsob ochrany a predátora, který na něj zaútočí.</div>
+        </li>
+        <li>
+          <div class="step-num">3</div>
+          <div><b>Průběh pokusu</b> Sleduj, zda zvolená strategie v daném prostředí a proti danému predátorovi uspěje.</div>
+        </li>
+        <li>
+          <div class="step-num">4</div>
+          <div><b>Kontrola znalostí</b> Rozhodni, zda je badatelské tvrzení pravdivé, a získej body.</div>
+        </li>
+      </ul>
+
+      <p style="font-size: 1rem; color: var(--muted); font-weight: 600;">Za každou správně zvolenou obranu získáš medaili odbornosti!</p>
+    </div>
+    <div class="m-foot">
+      <button class="primary" onclick="toggleOverlay('intro', false)">Zahájit bádání 🚀</button>
+      <div class="author-name">Mgr. Helena Gřivová</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lupa-modal">
+  <div class="modal">
+    <div class="m-head"><h2 id="lupa-title">Informace o zvířeti 🔍</h2></div>
+    <div class="m-body" id="lupa-content"></div>
+    <div class="m-foot">
+      <button class="primary" onclick="toggleOverlay('lupa-modal', false)">Zavřít kartu</button>
+      <div class="author-name">Mgr. Helena Gřivová</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="end-modal">
+  <div class="modal">
+    <div class="m-head"><h2>Výzkum úspěšně dokončen! 🎉</h2></div>
+    <div class="m-body">
+      <div id="end-summary" style="margin-bottom: 30px;"></div>
+      <div class="claim-box">
+        <h3 style="margin-top:0">Závěrečná zpráva badatele</h3>
+        <p style="font-size: 1.05rem; color: var(--muted); margin-bottom: 15px;">Napiš, co tě při dnešním bádání nejvíce překvapilo:</p>
+        <textarea id="self-eval" style="width: 100%; border: 2px solid #e2e8f0; border-radius: 20px; padding: 18px; font-family: inherit; min-height: 140px; font-size: 1rem;" placeholder="Při bádání mě překvapilo, že..."></textarea>
+      </div>
+    </div>
+    <div class="m-foot">
+      <div style="display: flex; gap: 12px; width: 100%; justify-content: center;">
+        <button class="ghost" onclick="copyResults()">📋 Kopírovat výsledky</button>
+        <button class="primary" onclick="location.reload()">Opakovat bádání 🔄</button>
+      </div>
+      <div class="author-name" style="margin-top:10px">Mgr. Helena Gřivová</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DATA = {
+    envs: [
+      { id: 'meadow', name: 'Zelená louka', icon: '🌿', class: 'env-meadow' },
+      { id: 'forest', name: 'Hustý les', icon: '🌲', class: 'env-forest' },
+      { id: 'water', name: 'Vodní prostředí', icon: '🌊', class: 'env-water' },
+      { id: 'stone', name: 'Kameny a skály', icon: '🪨', class: 'env-stone' }
+    ],
+    preds: [
+      { id: 'bird', name: 'Pták', icon: '🐦' },
+      { id: 'hedgehog', name: 'Ježek', icon: '🦔' },
+      { id: 'fish', name: 'Ryba', icon: '🐟' },
+      { id: 'frog', name: 'Žába', icon: '🐸' },
+      { id: 'lizard', name: 'Ještěrka', icon: '🦎' }
+    ],
+    defs: [
+      { id: 'shell', name: 'Schránka', icon: '🐚', desc: 'Pevná ochrana' },
+      { id: 'sting', name: 'Žihadlo', icon: '🐝', desc: 'Bodnutí' },
+      { id: 'camo', name: 'Maskování', icon: '🫥', desc: 'Splývání' },
+      { id: 'slime', name: 'Sliz', icon: '🫧', desc: 'Kluzký povrch' },
+      { id: 'claws', name: 'Klepeta', icon: '🦀', desc: 'Sebeobrana' }
+    ],
+    animals: [
+      {
+        id: 'snail', name: 'Hlemýžď', icon: '🐌', group: 'Měkkýši',
+        bestDef: 'shell',
+        facts: 'Schránka (ulita) slouží jako pevná ochrana měkkého těla. Hlemýžď se do ní v případě nebezpečí zcela zatáhne. Predátor se tak přes tvrdou vápennou stěnu k živočichovi nedostane.',
+        claim: { txt: 'Hlemýžď se brání hlavně tím, že v případě nebezpečí rychle uteče do nory.', isTrue: false, why: 'Hlemýžď je na útěk příliš pomalý. Jeho hlavní ochranou je schránka, kterou si nosí s sebou.' }
+      },
+      {
+        id: 'wasp', name: 'Vosa', icon: '🐝', group: 'Hmyz',
+        bestDef: 'sting',
+        facts: 'Vosa patří mezi hmyz. Má žihadlo spojené s jedovou žlázou. Na rozdíl od včely ji bodnutí neusmrtí a může ho použít opakovaně. Predátor si po útoku příště raději vybere jinou kořist.',
+        claim: { txt: 'Vosa má 6 nohou, protože patří do skupiny hmyzu.', isTrue: true, why: 'Přesně tak. Každý dospělý hmyz má 6 noh.' }
+      },
+      {
+        id: 'grasshopper', name: 'Saranče', icon: '🦗', group: 'Hmyz',
+        bestDef: 'camo',
+        facts: 'Saranče je zástupce hmyzu, který využívá maskování. Na zelené rostlině splývá s podkladem a je pro predátora těžko viditelné. K ochraně mu slouží i silné zadní nohy k rychlému skoku.',
+        claim: { txt: 'Zelené saranče se nejlépe schová před ptáky na šedých kamenech.', isTrue: false, why: 'Zelené saranče by bylo na šedém podkladu pro ptáka velmi nápadné a snadno by se stalo jeho kořistí.' }
+      },
+      {
+        id: 'worm', name: 'Žížala', icon: '🪱', group: 'Kroužkovci',
+        bestDef: 'slime',
+        facts: 'Žížala má tělo složené z kroužků. Její povrch je stále vlhký díky slizu. Sliz pomáhá při pohybu v půdě, dýchání a také způsobuje, že žížala predátorovi snadno vyklouzne.',
+        claim: { txt: 'Žížala dýchá celým povrchem svého těla.', isTrue: true, why: 'Ano, dýchá kůží, proto musí být povrch jejího těla stále vlhký a slizký.' }
+      },
+      {
+        id: 'crayfish', name: 'Rak', icon: '🦞', group: 'Korýši',
+        bestDef: 'claws',
+        facts: 'Rak je vodní korýš, který má tělo chráněno pevným krunýřem. První pár nohou je přeměněn v silná klepeta, která slouží k obraně i k lovu potravy.',
+        claim: { txt: 'Rak žije v lesích pod listím a dýchá plícemi.', isTrue: false, why: 'Rak je vodní živočich, dýchá žábrami a ke svému životu potřebuje čistou vodu.' }
+      }
+    ]
+  };
+
+  let state = {
+    round: 0,
+    score: 0,
+    env: 'meadow',
+    def: null,
+    pred: 'bird',
+    badges: new Set(),
+    claimAnswered: false
+  };
+
+  function init() {
+    renderChoices();
+    updateUI();
+    toggleOverlay('intro', true);
+  }
+
+  function renderChoices() {
+    const eList = document.getElementById('env-list');
+    eList.innerHTML = DATA.envs.map(e => `
+      <div class="choice ${state.env === e.id ? 'sel' : ''}" onclick="selectEnv('${e.id}')">
+        <div class="ico">${e.icon}</div>
+        <div class="tx"><b>${e.name}</b></div>
+      </div>
+    `).join('');
+
+    const dList = document.getElementById('def-list');
+    dList.innerHTML = DATA.defs.map(d => `
+      <div class="choice ${state.def === d.id ? 'sel' : ''}" onclick="selectDef('${d.id}')">
+        <div class="ico">${d.icon}</div>
+        <div class="tx"><b>${d.name}</b><span>${d.desc}</span></div>
+      </div>
+    `).join('');
+
+    const pList = document.getElementById('pred-list');
+    pList.innerHTML = DATA.preds.map(p => `
+      <div class="choice ${state.pred === p.id ? 'sel' : ''}" onclick="selectPred('${p.id}')">
+        <div class="ico">${p.icon}</div>
+        <div class="tx"><b>${p.name}</b></div>
+      </div>
+    `).join('');
+  }
+
+  function updateUI() {
+    const animal = DATA.animals[state.round];
+    document.getElementById('ui-step').innerText = `${state.round + 1}/${DATA.animals.length}`;
+    document.getElementById('ui-score').innerText = state.score;
+    document.getElementById('ui-badges').innerText = state.badges.size;
+    document.getElementById('ui-progress').style.width = `${(state.round / DATA.animals.length) * 100}%`;
+
+    document.getElementById('anim-animal-name').innerText = `${animal.icon} ${animal.name}`;
+    document.getElementById('anim-animal-group').innerText = animal.group;
+    document.getElementById('victim').innerText = animal.icon;
+    document.getElementById('claim-text').innerText = animal.claim.txt;
+
+    const envData = DATA.envs.find(e => e.id === state.env);
+    document.getElementById('env-current').innerText = envData.name;
+    document.getElementById('stage').className = `stage ${envData.class}`;
+    
+    document.getElementById('claim-res').style.display = 'none';
+    state.claimAnswered = false;
+  }
+
+  window.selectEnv = (id) => { state.env = id; renderChoices(); updateUI(); resetStage(); };
+  window.selectDef = (id) => { state.def = id; renderChoices(); resetStage(); };
+  window.selectPred = (id) => { state.pred = id; renderChoices(); resetStage(); };
+
+  function toggleOverlay(id, show) {
+    document.getElementById(id).classList.toggle('show', show);
+  }
+
+  function resetStage() {
+    document.getElementById('caption').className = 'caption';
+    document.getElementById('cap-text').innerHTML = '<strong>Badatelský test</strong> Zvol obranu a spusť pokus.';
+    document.getElementById('btn-run').style.display = 'flex';
+    document.getElementById('btn-next').style.display = 'none';
+  }
+
+  async function runTrial() {
+    if (!state.def) {
+      alert('Nejdříve zvol strategii obrany!');
+      return;
+    }
+
+    const animal = DATA.animals[state.round];
+    const predator = DATA.preds.find(p => p.id === state.pred);
+    const isBest = state.def === animal.bestDef;
+    const isEnvCorrect = (state.def === 'camo' && (state.env === 'meadow' || state.env === 'forest'));
+    
+    const pEl = document.getElementById('predator');
+    const vEl = document.getElementById('victim');
+    const iEl = document.getElementById('impact');
+    pEl.innerText = predator.icon;
+    
+    pEl.style.transition = 'none';
+    pEl.style.left = '-140px';
+    pEl.style.opacity = '1';
+    
+    await new Promise(r => setTimeout(r, 50));
+    pEl.style.transition = 'left 0.8s ease-in';
+    pEl.style.left = '45%';
+    
+    await new Promise(r => setTimeout(r, 800));
+    
+    let result = { type: 'bad', title: 'Neúspěch', msg: '' };
+    
+    if (isBest) {
+      if (state.def === 'camo' && !isEnvCorrect) {
+        result = { type: 'mid', title: 'Pozor!', msg: 'Maskování v tomto prostředí není účinné. Živočich je příliš nápadný a predátor ho snadno vidí.' };
+      } else {
+        result = { type: 'good', title: 'Úspěšná obrana!', msg: `Tato strategie ochrany je pro ${animal.name.toLowerCase()} nejvhodnější. Predátor útok vzdal.` };
+        state.score += 10;
+        state.badges.add(state.def);
+      }
+    } else {
+      result = { type: 'bad', title: 'Obrana selhala', msg: `Tento živočich se zvoleným způsobem běžně nebrání. Prostuduj si fakta v badatelské kartě.` };
+    }
+
+    iEl.innerText = result.type === 'good' ? '🛡️' : '💥';
+    iEl.style.opacity = '1';
+    vEl.style.transform = result.type === 'good' ? 'scale(1.3)' : 'rotate(35deg) translateY(20px)';
+
+    const cap = document.getElementById('caption');
+    cap.className = `caption cap-${result.type}`;
+    document.getElementById('cap-text').innerHTML = `<strong>${result.title}</strong>${result.msg}`;
+
+    await new Promise(r => setTimeout(r, 1200));
+    pEl.style.transition = 'left 0.5s ease-out';
+    pEl.style.left = '120%';
+    iEl.style.opacity = '0';
+    
+    document.getElementById('btn-run').style.display = 'none';
+    document.getElementById('btn-next').style.display = 'block';
+    renderBadges();
+  }
+
+  function checkClaim(userSaysTrue) {
+    if (state.claimAnswered) return;
+    const animal = DATA.animals[state.round];
+    const isCorrect = userSaysTrue === animal.claim.isTrue;
+    const resEl = document.getElementById('claim-res');
+    
+    state.claimAnswered = true;
+    resEl.style.display = 'block';
+    if (isCorrect) {
+      resEl.style.background = '#f0fdf4';
+      resEl.innerHTML = `<b style="color:var(--good)">Správně.</b> ${animal.claim.why}`;
+      state.score += 5;
+    } else {
+      resEl.style.background = '#fef2f2';
+      resEl.innerHTML = `<b style="color:var(--bad)">Nesprávně.</b> ${animal.claim.why}`;
+    }
+    document.getElementById('ui-score').innerText = state.score;
+  }
+
+  function renderBadges() {
+    const bWrap = document.getElementById('badge-display');
+    if (state.badges.size === 0) return;
+    bWrap.innerHTML = Array.from(state.badges).map(bid => {
+      const d = DATA.defs.find(x => x.id === bid);
+      return `<div class="badge-chip">${d.icon} ${d.name}</div>`;
+    }).join('');
+  }
+
+  function openLupa() {
+    const animal = DATA.animals[state.round];
+    document.getElementById('lupa-title').innerText = `Badatelská karta: ${animal.name}`;
+    document.getElementById('lupa-content').innerHTML = `
+      <div style="font-size: 1.15rem; line-height:1.7; text-align: center;">
+        <p><b>Skupina:</b> ${animal.group}</p>
+        <p>${animal.facts}</p>
+      </div>
+      <div class="lupa-info-box">
+        <span class="lupa-label">Nápověda pro bádání:</span>
+        <p style="margin:0; font-size:1.1rem;">Toto zvíře se nejúčinněji brání pomocí: <b>${DATA.defs.find(d => d.id === animal.bestDef).name}</b>.</p>
+      </div>
+    `;
+    toggleOverlay('lupa-modal', true);
+  }
+
+  function nextRound() {
+    if (state.round < DATA.animals.length - 1) {
+      state.round++;
+      state.def = null;
+      resetStage();
+      updateUI();
+      renderChoices();
+      document.getElementById('victim').style.transform = 'none';
+    } else {
+      showEnd();
+    }
+  }
+
+  function showEnd() {
+    const summary = document.getElementById('end-summary');
+    summary.innerHTML = `
+      <div style="font-size:5rem; margin-bottom:15px">🎖️</div>
+      <h2 style="font-size:2rem; color:var(--accent)">Výsledek: ${state.score} bodů</h2>
+      <p style="font-size:1.2rem; font-weight:600;">Medaile odbornosti: ${state.badges.size} / 5</p>
+    `;
+    document.getElementById('ui-progress').style.width = '100%';
+    toggleOverlay('end-modal', true);
+  }
+
+  window.copyResults = async () => {
+    const text = `Výsledky bádání "Jak se chráním?"\nBadatel: Mgr. Helena Gřivová\nCelkové skóre: ${state.score} bodů\nZískané medaile: ${Array.from(state.badges).map(b => DATA.defs.find(x => x.id === b).name).join(', ')}\n\nZávěr badatele: ${document.getElementById('self-eval').value}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Výsledky byly zkopírovány! 📋');
+    } catch (err) {
+      alert('Kopírování selhalo, použijte prosím ruční výběr.');
+    }
+  };
+
+  init();
+</script>
+</body>
+</html>
